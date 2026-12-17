@@ -19,6 +19,7 @@ This package uses the [whatsapp-cloud-api](https://github.com/netflie/whatsapp-c
 	- [Setting up the WhatsApp service](#setting-up-the-WhatsApp-service)
 - [Usage](#usage)
 	- [Available Message methods](#available-message-methods)
+	- [Choosing the recipient](#choosing-the-recipient)
 - [Changelog](#changelog)
 - [Testing](#testing)
 - [Security](#security)
@@ -176,6 +177,49 @@ class MovieTicketPaid extends Notification
     }
 }
 ```
+
+### Choosing the recipient
+
+The channel sends the message to the first recipient it finds, in this order:
+
+1. The number set on the message with `->to()`.
+2. The number returned by the `routeNotificationForWhatsApp()` method of your notifiable model:
+
+```php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    use Notifiable;
+
+    public function routeNotificationForWhatsApp($notification)
+    {
+        return $this->phone_number;
+    }
+}
+```
+
+If no recipient is found, the notification is not sent.
+
+When the recipient comes from the model, you don't need to call `->to()` in `toWhatsapp()`.
+
+#### On-demand notifications
+
+To notify someone who is not a model in your application, use [on-demand notifications](https://laravel.com/docs/notifications#on-demand-notifications):
+
+```php
+use Illuminate\Support\Facades\Notification;
+
+Notification::route('whatsapp', '34676010101')
+    ->notify(new MovieTicketPaid());
+```
+
+In this case `$notifiable` is an `Illuminate\Notifications\AnonymousNotifiable`, which only holds the routes and has no other attributes. You don't need to call `->to()`: the channel uses the route. If you need the number inside `toWhatsapp()`, read it with `$notifiable->routeNotificationFor('whatsapp')`.
 
 ## Changelog
 
