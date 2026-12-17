@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
 
@@ -26,6 +26,12 @@ jobs:
           tools: composer:v2, phpstan
           coverage: pcov
 
+      # PHP < 8.2 can only install Laravel 8-10, which require Carbon 2.
+      # Every Carbon 2 release has security advisories, and Composer blocks them by default.
+      - name: Allow Carbon 2 on legacy Laravel (8-10)
+        if: matrix.php < 8.2
+        run: composer config audit.block-insecure false
+
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
@@ -34,12 +40,6 @@ jobs:
 
       - name: Execute tests
         run: vendor/bin/phpunit --coverage-text --coverage-clover=coverage.clover
-
-      - name: Upload Coverage to Scrutinizer
-        run: |
-          wget https://scrutinizer-ci.com/ocular.phar
-          php ocular.phar code-coverage:upload --format=php-clover coverage.clover
-        if: matrix.php < 8
 
       - name: Run PHPStan
         run: phpstan analyse src --level=5
